@@ -407,11 +407,12 @@ const LIMITS = { rounds:[1,99], perRound:[1,40], work:[1,3600], restEx:[0,3600],
 /* ============ TEMPLATES: add or edit your own here ============ */
 const ex = (name, notes, work) => ({ name, notes: notes || '', work: work || null });
 const TEMPLATES = [
-  { title:'Pre-practice primer', rounds:1, perRound:32, work:45, restEx:0, restRound:0, prep:10,
+  { title:'Pre-practice primer', rounds:1, perRound:37, work:45, restEx:0, restRound:0, prep:10,
     exercises:[
       /* Phase 1: Tissue prep */
       ex('Quad roll, left','Tissue prep. Gentle pressure, front of thigh', 15),
       ex('Quad roll, right','Gentle pressure, front of thigh', 15),
+      ex('Hamstring roll','Switch legs halfway. Gentle pressure, back of thigh', 20),
       ex('Calf roll, left','Cover upper and lower calf', 15),
       ex('Calf roll, right','Cover upper and lower calf', 15),
       ex('Glute massage, left','Gentle pressure around the glute', 15),
@@ -420,15 +421,19 @@ const TEMPLATES = [
       ex('Foot massage, right','Roll the sole over the ball, gently', 15),
       /* Phase 2: Dynamic mobility */
       ex('Half-kneeling hip flexor rocks','Mobility. Switch sides halfway. Squeeze the kneeling glute', 45),
-      ex("World's greatest stretch",'Alternate sides. Rotate upper back toward the raised arm', 60),
-      ex('Adductor rockbacks','Alternate sides. One leg out to the side, sit hips back', 45),
+      ex("World's greatest stretch",'Alternate sides. Rotate upper back toward the raised arm', 30),
+      ex('Adductor rockbacks, left','Left leg out to the side, sit hips back', 20),
+      ex('Adductor rockbacks, right','Right leg out to the side, sit hips back', 20),
       ex('90/90 hip switches','Torso tall, smooth hip rotation', 60),
       ex('Knee-to-wall ankle, left','Heel down, knee tracks over toes', 30),
       ex('Knee-to-wall ankle, right','Heel down, knee tracks over toes', 30),
-      ex('Leg swings, front to back','Switch legs halfway. Build range gradually', 45),
-      ex('Leg swings, side to side','Switch legs halfway. Build range gradually', 45),
+      ex('Leg swings front to back, right','Build range gradually', 20),
+      ex('Leg swings front to back, left','Build range gradually', 20),
+      ex('Leg swings side to side, right','Build range gradually', 20),
+      ex('Leg swings side to side, left','Build range gradually', 20),
       /* Phase 3: Activation */
-      ex('Short-foot arch activation','Activation. Switch feet halfway. Big toe ball toward heel, toes relaxed', 45),
+      ex('Short-foot activation, left','Activation. Big toe ball toward heel, toes relaxed', 20),
+      ex('Short-foot activation, right','Big toe ball toward heel, toes relaxed', 20),
       ex('Controlled calf raises','10 to 12 reps. Pressure through big toe, no ankle collapse', 45),
       ex('Glute bridges','10 to 12 reps. Squeeze at the top, no low-back arch', 45),
       ex('Lateral band walks, left','Slight knee bend, knees over feet', 30),
@@ -444,7 +449,7 @@ const TEMPLATES = [
       ex('Lymphatic hops','Small, light, quick ankle hops. Land soft', 30),
       ex('Balance + lacrosse ball, left','Toss, catch, or circle the ball. Foot stays stable', 60),
       ex('Balance + lacrosse ball, right','Toss, catch, or circle the ball. Foot stays stable', 60),
-      ex('Marching in place','Drive knees, opposite arm, tall posture', 60),
+      ex('Marching in place','Drive knees, opposite arm, tall posture', 30),
     ] },
   { title:'Tabata', rounds:8, perRound:1, work:20, restEx:0, restRound:10, prep:10,
     exercises:[ ex('Burpees','All-out for 20, then 10 off') ] },
