@@ -150,6 +150,11 @@ h2{font-size:clamp(1.6rem,4vw,2rem);font-weight:700;letter-spacing:-.03em;line-h
 .restline{display:flex;align-items:center;gap:8px;padding:7px 18px 7px 58px;font-size:.82rem;font-weight:600;color:var(--pink);position:relative;font-variant-numeric:tabular-nums}
 .restline::before{content:"";position:absolute;top:0;left:58px;right:0;border-top:1px solid var(--hair)}
 .restline + .exrow::before{content:"";position:absolute;top:0;left:58px;right:0;border-top:1px solid var(--hair)}
+.restline .rtime{width:64px;border:none;border-radius:999px;background:transparent;color:var(--pink);font-weight:600;font-size:.82rem;text-align:center;padding:3px 0;font-variant-numeric:tabular-nums}
+.restline .rtime:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--pink)}
+.restline .rtime.custom{box-shadow:inset 0 0 0 1.5px var(--pink)}
+.restline.none{color:var(--muted);padding-top:2px;padding-bottom:2px;font-size:.75rem}
+.restline.none .rtime{color:var(--muted);font-size:.75rem;padding:1px 0}
 
 textarea{display:block;width:100%;min-height:150px;border:none;background:var(--card);border-radius:18px;padding:18px;resize:vertical;font-family:var(--serif);font-size:1.15rem;line-height:1.55}
 textarea:focus{outline:none;box-shadow:inset 0 0 0 2px var(--blue)}
@@ -296,7 +301,7 @@ textarea::placeholder{color:var(--muted);opacity:.8}
 
       <section class="block">
         <h2>Your exercises.</h2>
-        <p class="sub">Times and rest follow Build it automatically. Tap a time to give one exercise its own length.</p>
+        <p class="sub">Times and rest follow Build it automatically. Tap a time or a rest to give it its own length.</p>
         <div class="card" id="exlist"></div>
         <p class="foot" id="exfoot"></p>
       </section>
@@ -405,8 +410,30 @@ const DEFAULTS = { title:'', rounds:3, perRound:4, work:40, restEx:20, restRound
 const LIMITS = { rounds:[1,99], perRound:[1,40], work:[1,3600], restEx:[0,3600], restRound:[0,3600], prep:[0,300] };
 
 /* ============ TEMPLATES: add or edit your own here ============ */
-const ex = (name, notes, work) => ({ name, notes: notes || '', work: work || null });
+const ex = (name, notes, work, rest) => ({ name, notes: notes || '', work: work || null, rest: rest == null ? null : rest });
+const sets = (n, fn) => Array.from({length:n}, (_, i) => fn(i + 1, n)).flat();
 const TEMPLATES = [
+  { title:'Glute Engine', rounds:1, perRound:28, work:40, restEx:0, restRound:0, prep:10,
+    exercises:[
+      ex('Foam roll quads','Warm-up. Slow passes, pause on tight spots.',30,0),
+      ex('Foam roll hamstrings','Warm-up. Slow passes, pause on tight spots.',30,0),
+      ex('Foam roll calves','Warm-up. Slow passes, pause on tight spots.',30,0),
+      ex('Lacrosse ball, left glute','Warm-up. Sit into it and work the tight spots.',45,0),
+      ex('Lacrosse ball, right glute','Warm-up. Sit into it and work the tight spots.',45,0),
+      ex('Bridges + side-steps','Warm-up round 1 of 2. 10 glute bridges, then 10 band side-steps each way.',60,0),
+      ex('Bridges + side-steps','Warm-up round 2 of 2. 10 glute bridges, then 10 band side-steps each way.',60,30),
+      ...sets(3, (s,n) => [
+        ex('Hip thrust, left leg','Set ' + s + ' of ' + n + '. Shoulders on bench, other knee pulled in. 8 reps: drive up, hold 2 s, lower in 3 s.',45,15),
+        ex('Hip thrust, right leg','Set ' + s + ' of ' + n + '. 8 reps. Hold 2 s at the top, lower in 3 s.',45,45) ]),
+      ...sets(3, (s,n) => [
+        ex('Split squat, left leg','Set ' + s + ' of ' + n + '. Back foot on bench, chest slightly forward. 8 reps: lower in 3 s, drive up hard.',40,20),
+        ex('Split squat, right leg','Set ' + s + ' of ' + n + '. 8 reps. Lower in 3 s, drive up hard.',40,60) ]),
+      ...sets(3, (s,n) => [
+        ex('Nordic curl','Set ' + s + ' of ' + n + '. Heels hooked. 4 reps: lower as slowly as you can, catch with your hands, push back up.',30,90) ]),
+      ...sets(3, (s,n) => [
+        ex('Band walk right','Set ' + s + ' of ' + n + '. Band above knees, half squat, chest tall. Knees pushed out.',15,0),
+        ex('Band walk left','Set ' + s + ' of ' + n + '. Same stance. Knees stay pushed out.',15,15) ]),
+    ] },
   { title:'Pre-practice primer', rounds:1, perRound:37, work:45, restEx:0, restRound:0, prep:10,
     exercises:[
       /* Phase 1: Tissue prep */
@@ -488,8 +515,8 @@ const clone = o => JSON.parse(JSON.stringify(o));
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 
 function syncExercises(){
-  cfg.exercises = cfg.exercises.map(e => Object.assign({ name:'', work:null, notes:'' }, e));
-  while (cfg.exercises.length < cfg.perRound) cfg.exercises.push({ name:'', work:null, notes:'' });
+  cfg.exercises = cfg.exercises.map(e => Object.assign({ name:'', work:null, notes:'', rest:null }, e));
+  while (cfg.exercises.length < cfg.perRound) cfg.exercises.push({ name:'', work:null, notes:'', rest:null });
 }
 
 /* ============ PLAN: turns settings into a list of timed segments ============ */
@@ -498,12 +525,13 @@ function planFor(c){
   const nm = i => (ex[i] && ex[i].name && ex[i].name.trim()) || ('Exercise ' + (i+1));
   const wk = i => (ex[i] && ex[i].work) || c.work;
   const nt = i => (ex[i] && ex[i].notes && ex[i].notes.trim()) || '';
+  const rs = i => (ex[i] && ex[i].rest != null) ? ex[i].rest : c.restEx;
   const p = [], R = c.rounds, E = c.perRound;
   if (c.prep > 0) p.push({ type:'prep', dur:c.prep, label:'Get ready', name:nm(0), notes:nt(0), round:1, ex:1 });
   for (let r = 0; r < R; r++){
     for (let e = 0; e < E; e++){
       p.push({ type:'work', dur:wk(e), label:'Work', name:nm(e), notes:nt(e), round:r+1, ex:e+1 });
-      if (e < E-1 && c.restEx > 0) p.push({ type:'rest', dur:c.restEx, label:'Rest', name:'', notes:'', round:r+1, ex:e+1 });
+      if (e < E-1 && rs(e) > 0) p.push({ type:'rest', dur:rs(e), label:'Rest', name:'', notes:'', round:r+1, ex:e+1 });
     }
     if (r < R-1 && c.restRound > 0) p.push({ type:'round', dur:c.restRound, label:'Round break', name:'Round ' + (r+2) + ' is next', notes:'', round:r+1, ex:E });
   }
@@ -533,9 +561,20 @@ function renderExercises(){
   const list = $('exlist'); list.innerHTML = '';
   for (let i = 0; i < cfg.perRound; i++){
     const e = cfg.exercises[i];
-    if (i > 0 && cfg.restEx > 0){
-      const rl = document.createElement('div'); rl.className = 'restline'; rl.textContent = 'Rest ' + fmt(cfg.restEx);
-      list.append(rl);
+    if (i > 0){
+      const prev = cfg.exercises[i-1];
+      const rv = prev.rest != null ? prev.rest : cfg.restEx;
+      const rl = document.createElement('div'); rl.className = 'restline' + (rv > 0 ? '' : ' none');
+      const lb = document.createElement('span'); lb.textContent = rv > 0 ? 'Rest' : 'No rest';
+      const ri = document.createElement('input'); ri.className = 'rtime' + (prev.rest != null ? ' custom' : '');
+      ri.value = fmt(rv); ri.setAttribute('aria-label','Rest after exercise ' + i);
+      ri.addEventListener('focus', () => ri.select());
+      ri.addEventListener('change', () => {
+        const v = parseTime(ri.value);
+        prev.rest = (v === null || clamp('restEx', v) === cfg.restEx) ? null : clamp('restEx', v);
+        renderExercises(); update();
+      });
+      rl.append(lb, ri); list.append(rl);
     }
     const row = document.createElement('div'); row.className = 'exrow';
     const num = document.createElement('span'); num.className = 'num'; num.textContent = i+1;
@@ -635,13 +674,14 @@ document.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click'
   const k = b.dataset.step, obj = cfg;
   obj[k] = clamp(k, obj[k] + Number(b.dataset.d));
   if (obj === cfg && k === 'work') clearOverrides();
+  if (k === 'restEx') cfg.exercises.forEach(x => x.rest = null);
   renderFields(); renderExercises(); update();
 }));
 ['rounds','perRound'].forEach(k => $(k).addEventListener('change', e => {
   cfg[k] = clamp(k, parseInt(e.target.value) || LIMITS[k][0]); renderFields(); renderExercises(); update();
 }));
 ['work','restEx','restRound','prep'].forEach(k => $(k).addEventListener('change', e => {
-  const v = parseTime(e.target.value); if (v !== null) { cfg[k] = clamp(k, v); if (k === 'work') clearOverrides(); }
+  const v = parseTime(e.target.value); if (v !== null) { cfg[k] = clamp(k, v); if (k === 'work') clearOverrides(); if (k === 'restEx') cfg.exercises.forEach(x => x.rest = null); }
   renderFields(); renderExercises(); update();
 }));
 ['sound','voice','vibrate'].forEach(k => $(k).addEventListener('change', e => { cfg[k] = e.target.checked; persist(); }));
@@ -789,7 +829,8 @@ function paint(){
   const secs = Math.ceil(remainMs / 1000), clock = $('rClock');
   clock.textContent = fmt(secs);
   clock.classList.toggle('long', secs >= 600);
-  $('rRound').textContent = 'Round ' + seg.round + ' of ' + cfg.rounds;
+  $('rRound').textContent = cfg.rounds > 1 ? 'Round ' + seg.round + ' of ' + cfg.rounds
+    : fmt(Math.ceil(Math.max(0, remainMs) / 1000 + sum(plan.slice(idx + 1)))) + ' left';
   $('rEx').textContent = 'Exercise ' + seg.ex + ' of ' + cfg.perRound;
   $('rNext').textContent = seg.type === 'work' ? (nxt ? 'Next: ' + nxt.name : 'Last one. Empty the tank.') : (nxt && seg.type !== 'prep' ? 'Up next: ' + nxt.name : '');
   $('ringProg').style.strokeDashoffset = C * (1 - Math.max(0, remainMs) / (seg.dur * 1000));
