@@ -61,19 +61,20 @@ h1,h2,h3{font-family:var(--head);font-weight:600;line-height:1.1;letter-spacing:
 <!-- ============ TOP: three-way tab switch ============ -->
 <style>
 .topbar{position:sticky;top:0;z-index:20;padding:12px 18px 10px;padding-top:max(12px,env(safe-area-inset-top))}
-.toggle{position:relative;display:flex;max-width:360px;margin:0 auto;padding:5px;border-radius:999px;background:rgba(14,14,20,.72)}
+.toggle{position:relative;display:flex;max-width:460px;margin:0 auto;padding:5px;border-radius:999px;background:rgba(14,14,20,.72)}
 .toggle button{position:relative;z-index:1;flex:1;min-height:46px;border:0;background:none;color:var(--muted);font:600 15px var(--head);border-radius:999px;transition:color .3s;display:flex;align-items:center;justify-content:center;gap:7px}
 .toggle button svg{width:17px;height:17px;flex:none}
 .toggle button.active{color:#fff}
-.toggle .ind{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px)/3);border-radius:999px;background:var(--grad);background-size:300% 100%;box-shadow:0 6px 24px rgba(255,46,136,.45);transition:transform .45s cubic-bezier(.7,0,.2,1),background-position .45s,box-shadow .45s}
+.toggle .ind{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px)/4);border-radius:999px;background:var(--grad);background-size:300% 100%;box-shadow:0 6px 24px rgba(255,46,136,.45);transition:transform .45s cubic-bezier(.7,0,.2,1),background-position .45s,box-shadow .45s}
 body[data-view="saved"] .toggle .ind{background-position:50% 0;box-shadow:0 6px 24px rgba(165,75,240,.45)}
 body[data-view="progress"] .toggle .ind{background-position:100% 0;box-shadow:0 6px 24px rgba(43,75,255,.5)}
 body[data-view="saved"] .toggle .ind{transform:translateX(100%)}
 body[data-view="progress"] .toggle .ind{transform:translateX(200%)}
-@media(max-width:380px){.toggle button svg{display:none}}
+body[data-view="routines"] .toggle .ind{transform:translateX(300%);background:linear-gradient(135deg,#10B981 0%,#14B8A6 45%,#2B4BFF 100%);background-size:100% 100%;box-shadow:0 6px 24px rgba(16,185,129,.5)}
+@media(max-width:520px){.toggle button svg{display:none}.toggle button{font-size:14px}}
 .view{animation:viewIn .35s var(--ease)}
 @keyframes viewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-body:not([data-view="workout"]) #v-workout,body:not([data-view="saved"]) #v-saved,body:not([data-view="progress"]) #v-progress{display:none}
+body:not([data-view="workout"]) #v-workout,body:not([data-view="saved"]) #v-saved,body:not([data-view="progress"]) #v-progress,body:not([data-view="routines"]) #v-routines,body:not([data-view="routines"]) #rbar,body[data-view="routines"] #startbar{display:none}
 </style>
 <div class="topbar">
   <div class="toggle glass" role="tablist" aria-label="Section">
@@ -81,6 +82,7 @@ body:not([data-view="workout"]) #v-workout,body:not([data-view="saved"]) #v-save
     <button data-view="workout" role="tab" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 13V9M9.5 2.5h5"/></svg>Workout</button>
     <button data-view="saved" role="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>Saved</button>
     <button data-view="progress" role="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V12M12 20V5M19 20v-6"/></svg>Progress</button>
+    <button data-view="routines" role="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/></svg>Routines</button>
   </div>
 </div>
 
@@ -300,7 +302,79 @@ section.block{margin-top:40px}
     <div class="card glass"><ul class="log" id="loglist"></ul></div>
   </section>
 </div>
+<!-- ============ ROUTINES ============ -->
+<style>
+:root{--em:#10B981;--em-text:#6EE7B7;--em-grad:linear-gradient(135deg,#10B981 0%,#14B8A6 45%,#2B4BFF 100%);--em-soft:linear-gradient(135deg,rgba(16,185,129,.32),rgba(43,75,255,.22))}
+body[data-view="routines"] .blob.violet{background:var(--em);opacity:.3}
+body[data-view="routines"] .blob.pink{opacity:.2}
+#v-routines .gb::before{background:var(--em-grad)}
+.hero.rhero{margin-top:12px;background:radial-gradient(120% 80% at 0% 0%,rgba(16,185,129,.26),transparent 60%),radial-gradient(110% 90% at 100% 100%,rgba(43,75,255,.20),transparent 60%),var(--glass)}
+.etext{background:linear-gradient(100deg,#F4F5FA 10%,#6EE7B7 55%,#8EA0FF 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+.rpicks{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 6px;margin-top:14px;scrollbar-width:none}
+.rpicks::-webkit-scrollbar{display:none}
+.rpick{flex:none;min-height:42px;padding:0 16px;border-radius:999px;border:1px solid var(--stroke);background:var(--glass);color:var(--muted);font:600 15px var(--head);white-space:nowrap;transition:background .25s,color .25s}
+.rpick.on{background:var(--em-grad);border-color:transparent;color:#fff;box-shadow:0 6px 22px -6px rgba(16,185,129,.7)}
+.rpick.add{color:var(--em-text);border-style:dashed;background:transparent}
+#v-routines .namewrap:focus-within{border-bottom-color:var(--em)}
+#v-routines .namewrap:focus-within .pen{color:var(--em)}
+.chip.em{background:var(--em-soft);border-color:rgba(110,231,183,.45)}
+.sec-title .count.em{background:var(--em-soft);border-color:rgba(110,231,183,.4)}
+.rtl i{background:var(--em)} .rtl i:nth-child(3n+2){background:#14B8A6} .rtl i:nth-child(3n){background:var(--blue)}
+.row input[type=time]{flex:none;min-width:120px;min-height:42px;border:0;border-radius:12px;background:var(--glass-strong);padding:6px 12px;font:600 16px var(--head);color:var(--text);color-scheme:dark;-webkit-appearance:none;appearance:none;text-align:center}
+.strow{display:grid;grid-template-columns:30px minmax(0,1fr) 80px 34px;gap:4px 10px;align-items:center;padding:12px 14px 12px 16px}
+.strow+.strow{border-top:1px solid rgba(255,255,255,.07)}
+.strow .num{width:28px;height:28px;border-radius:9px;background:var(--em-soft);color:#fff;font:600 13px var(--head);display:grid;place-items:center}
+.strow .nm{font-weight:600;font-size:16px;resize:none;border:0;background:transparent;width:100%;padding:3px 0;line-height:1.3;font-family:inherit;overflow:hidden;display:block;field-sizing:content}
+.strow .notes{grid-column:2;grid-row:2;font-size:14px;color:var(--muted);resize:none;border:0;background:transparent;width:100%;padding:3px 0;line-height:1.4;font-family:inherit;overflow:hidden;display:block;field-sizing:content}
+.strow .nm:focus,.strow .notes:focus{outline:none}
+.strow .nm::placeholder,.strow .notes::placeholder{color:var(--dim)}
+.strow .mins{width:100%;border:0;text-align:center;background:rgba(16,185,129,.16);box-shadow:inset 0 0 0 1.5px rgba(110,231,183,.45);border-radius:999px;padding:8px 0;font:600 15px var(--head);font-variant-numeric:tabular-nums}
+.strow .mins:focus{outline:none;box-shadow:inset 0 0 0 1.5px #fff}
+.strow .mv{grid-column:3 / 5;grid-row:2;display:flex;justify-content:flex-end;gap:6px}
+.mvb{width:34px;height:30px;border-radius:10px;border:0;background:var(--glass-strong);color:var(--muted);display:grid;place-items:center}
+.mvb svg{width:16px;height:16px}
+.mvb:disabled{opacity:.25;cursor:default}
+.mvb:not(:disabled):active{background:rgba(16,185,129,.45);color:#fff}
+.addrow.em{background:linear-gradient(90deg,rgba(16,185,129,.18),rgba(43,75,255,.10))}
+.btn.em{background:var(--em-grad);border-color:transparent;color:#fff;box-shadow:0 8px 26px -8px rgba(16,185,129,.75),0 8px 30px -12px rgba(43,75,255,.6)}
+.delr{display:block;margin:20px auto 0;color:#FF8CC2}
+#rtEmpty{margin-top:18px}
+#rbar::before{background:var(--em-grad)}
+</style>
+<div id="v-routines" class="view">
+  <div class="rpicks" id="rtPicks" aria-label="Routines"></div>
+  <div id="rtBody">
+    <header class="hero rhero glass gb">
+      <div class="eyebrow">Routine</div>
+      <label class="namewrap"><span class="sr">Routine name</span><textarea id="rtTitle" class="namein" rows="1" maxlength="40" placeholder="Name this routine" spellcheck="false"></textarea><svg class="pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg></label>
+      <div class="bigtime"><span id="rtTotal" class="etext">0:00</span><small>start to finish</small></div>
+      <div class="meta" id="rtChips"></div>
+      <div class="timeline rtl" id="rtTimeline" aria-hidden="true"></div>
+    </header>
+    <section class="block">
+      <div class="eyebrow">Schedule</div>
+      <h2 class="sec-title">When it runs</h2>
+      <p class="sub">The timer starts when you tap Start. This only sets the done-by time you see here.</p>
+      <div class="card glass"><div class="row"><label for="rtStart">Usual start<span class="hint" id="rtStartHint"></span></label><input type="time" id="rtStart"></div></div>
+    </section>
+    <section class="block">
+      <div class="eyebrow">Step by step</div>
+      <h2 class="sec-title">Steps <span class="count em" id="rtCount"></span></h2>
+      <p class="sub">Times are in minutes; type 2:30 for two and a half. Each step runs its full time, then the next one starts on its own.</p>
+      <div class="card glass" id="rtList"></div>
+      <button class="linkbtn delr" id="rtDel">Delete this routine</button>
+    </section>
+  </div>
+  <div class="empty glass" id="rtEmpty" hidden>No routines yet.<br><button class="btn em" id="rtNewEmpty">New routine</button></div>
+</div>
 </main>
+
+<div class="startbar" id="rbar">
+  <div class="startbar-in">
+    <div class="info"><b id="rtBarTitle">Routine</b><span id="rtBarSub"></span></div>
+    <button class="btn em" id="rtStartBtn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z"/></svg>Start</button>
+  </div>
+</div>
 
 <!-- ============ START BAR ============ -->
 <style>
@@ -423,6 +497,40 @@ section.block{margin-top:40px}
   </div>
 </section>
 
+<!-- ============ ROUTINE RUN SCREEN ============ -->
+<style>
+#qrun{--ph:#10B981;--ph2:#2B4BFF;--ring2:#A7F3D0}
+#qrun[data-phase="done"]{--ph:#10B981;--ph2:#FF2E88;--ring2:#FFB8DA}
+#qrun .ring .prog{stroke:url(#qGrad)}
+#qrun .ph-pill{box-shadow:0 6px 22px -6px rgba(16,185,129,.85)}
+</style>
+<section class="run" id="qrun" data-phase="step" aria-live="polite">
+  <div class="run-bg"><i></i><i></i></div>
+  <header class="run-top">
+    <div><div class="eyebrow" id="qLeftLbl">Routine left</div><div class="run-total" id="qTotal">0:00</div></div>
+    <div class="run-pos"><span id="qPosTop"></span><b id="qPos"></b></div>
+  </header>
+  <div class="run-bar" id="qBar" aria-hidden="true"></div>
+  <div class="stage">
+    <div class="info">
+      <div class="ph-pill" id="qPhase">Now</div>
+      <div class="r-name" id="qName"></div>
+      <div class="r-notes" id="qNotes"></div>
+      <div class="next-card glass" id="qNext"><div class="nx"><div class="eyebrow">Up next</div><b id="qNextName"></b></div><span class="chip em" id="qNextChip"></span></div>
+      <div class="donebtns"><button class="btn em" id="qDone">Done</button></div>
+    </div>
+    <div class="ring">
+      <svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="qGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" style="stop-color:var(--ring2)"/></linearGradient></defs><circle class="track" cx="100" cy="100" r="92"/><circle class="prog" id="qProg" cx="100" cy="100" r="92"/></svg>
+      <div class="ring-in"><div class="clock" id="qClock">0:00</div><div class="ring-sub" id="qSub"></div></div>
+    </div>
+  </div>
+  <div class="controls">
+    <button class="cbtn" id="qEnd" aria-label="End routine"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z"/></svg></button>
+    <button class="cbtn main" id="qPlay" aria-label="Pause"><svg id="qPlayIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+    <button class="cbtn" id="qSound" aria-label="Mute sound"></button>
+  </div>
+</section>
+
 <script>
 {
 /* ============ NO DOUBLE-TAP ZOOM ============ */
@@ -507,6 +615,58 @@ const TEMPLATES = [
         ex('Band walk right','Set ' + s + ' of ' + n + '. Band above knees, half squat, chest tall. Knees pushed out.',15,0),
         ex('Band walk left','Set ' + s + ' of ' + n + '. Same stance. Knees stay pushed out.',15,15) ]),
     ] },
+  { title:'TCLB', blurb:'Landing power, single-leg strength, then a long isometric block. 27 minutes.', rounds:1, perRound:31, work:30, restEx:15, restRound:0, prep:10,
+    exercises:[
+      ...sets(2, (s,n) => [
+        ex('Single-leg hop + 2s stick, left','Landing power ' + s + '/' + n + '. 3-4 hops, land quiet, knee over toe.',20,25),
+        ex('Single-leg hop + 2s stick, right','Landing power ' + s + '/' + n + '. 3-4 hops, land quiet, knee over toe.',20,25) ]),
+      ...sets(3, (s,n) => [
+        ex('Bulgarian split squat, left','Strength ' + s + '/' + n + '. 6-8 reps, 3s down, fast up.',40,20),
+        ex('Bulgarian split squat, right','Strength ' + s + '/' + n + '. 6-8 reps, 3s down, fast up.',40,20),
+        ex('Single-leg RDL, left','Strength ' + s + '/' + n + '. 6-8 reps. Sunday: Step-Down.',40,20),
+        ex('Single-leg RDL, right','Strength ' + s + '/' + n + '. 6-8 reps. Sunday: Step-Down.',40,20),
+        ex('Nordic curl','Strength ' + s + '/' + n + '. 3-5 reps, lower slowly.',30,30) ]),
+      ex('Wall sit','Isometrics. Hold 1 of 2.',60,30),
+      ex('Wall sit','Isometrics. Hold 2 of 2.',60,30),
+      ex('Single-leg glute bridge hold, left','Isometrics.',30,15),
+      ex('Single-leg glute bridge hold, right','Isometrics.',30,15),
+      ex('Single-leg hamstring bridge hold, left','Heel on couch.',30,15),
+      ex('Single-leg hamstring bridge hold, right','Heel on couch.',30,15),
+      ex('Copenhagen plank, left','Isometrics.',30,15),
+      ex('Copenhagen plank, right','Isometrics.',30,15),
+      ex('Single-leg calf raise hold, left','Hold the top, 3s down to finish.',30,15),
+      ex('Single-leg calf raise hold, right','Hold the top, 3s down to finish.',30,15),
+    ] },
+  { title:'TCB', blurb:'Upper-body power, strength pairs, then a fast core finisher. 20 minutes.', rounds:1, perRound:23, work:30, restEx:10, restRound:0, prep:10,
+    exercises:[
+      ...sets(3, (s,n) => [
+        ex('Plyo pushup to step','Power ' + s + '/' + n + '. 3-5 reps, land with hands on step.',20,40),
+        ex('Explosive chin-up','Power ' + s + '/' + n + '. 3 reps, fast up, 3s down.',20,40) ]),
+      ...sets(2, (s,n) => [
+        ex('Chair dip','Strength ' + s + '/' + n + '. 3s down, fast up.',40,20),
+        ex('Chin-up','Strength ' + s + '/' + n + '. 3s down, fast up.',40,20),
+        ex('Archer pushup','Strength ' + s + '/' + n + '. Alternate sides.',40,20),
+        ex('Table row','Strength ' + s + '/' + n + '. Squeeze shoulder blades at the top.',40,20) ]),
+      ...sets(3, (s,n) => [
+        ex('Hollow body hold','Core ' + s + '/' + n + '.',30,10),
+        ex('Russian twist','Core ' + s + '/' + n + '. Fast, rotate the shoulders.',30,10),
+        ex('Explosive sit-up throw','Core ' + s + '/' + n + '. Ball overhead, throw at wall, 2s down.',30,10) ]),
+    ] },
+  { title:'TCA', blurb:'Upper-body power, push-pull strength, then hanging core. 20 minutes.', rounds:1, perRound:23, work:30, restEx:10, restRound:0, prep:10,
+    exercises:[
+      ...sets(3, (s,n) => [
+        ex('Clap pushup','Power ' + s + '/' + n + '. 3-5 reps, stop when speed drops.',20,40),
+        ex('Explosive pull-up','Power ' + s + '/' + n + '. 3 reps, chest to bar fast, 3s down.',20,40) ]),
+      ...sets(2, (s,n) => [
+        ex('Decline pushup','Strength ' + s + '/' + n + '. Feet on couch, 3s down, fast up.',40,20),
+        ex('Chin-up','Strength ' + s + '/' + n + '. 3s down, fast up.',40,20),
+        ex('Pike pushup','Strength ' + s + '/' + n + '. 3s down, fast up.',40,20),
+        ex('Table row','Strength ' + s + '/' + n + '. Squeeze shoulder blades at the top.',40,20) ]),
+      ...sets(3, (s,n) => [
+        ex('Hanging knee raise','Core ' + s + '/' + n + '. No swinging, 2s down.',30,10),
+        ex('Russian twist','Core ' + s + '/' + n + '. Fast, rotate the shoulders.',30,10),
+        ex('Explosive sit-up throw','Core ' + s + '/' + n + '. Ball overhead, throw at wall, 2s down.',30,10) ]),
+    ] },
 ];
 
 let store = { current:null, presets:{}, log:[] };
@@ -514,7 +674,7 @@ try { const raw = localStorage.getItem(KEY); if (raw) store = Object.assign(stor
 if (!store.presets) store.presets = {}; if (!Array.isArray(store.log)) store.log = [];
 let cfg = Object.assign({}, DEFAULTS, store.current || {});
 ['sound','voice','voiceName'].forEach(k => delete cfg[k]);
-let view = ['workout','saved','progress'].includes(store.view) ? store.view : 'workout';
+let view = ['workout','saved','progress','routines'].includes(store.view) ? store.view : 'workout';
 function persist(){ store.current = cfg; store.view = view; try { localStorage.setItem(KEY, JSON.stringify(store)); } catch(e){} }
 
 const $ = id => document.getElementById(id);
@@ -785,6 +945,7 @@ function setView(v){
   view = v; document.body.dataset.view = v;
   document.querySelectorAll('.toggle button').forEach(b => { const on = b.dataset.view === v; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
   if (v === 'progress') renderLog();
+  if (v === 'routines') renderRoutines();
   if (v === 'workout') requestAnimationFrame(() => document.querySelectorAll('#v-workout textarea').forEach(grow));
   window.scrollTo({ top:0 }); persist();
 }
@@ -906,6 +1067,236 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowLeft') $('prevBtn').click();
   else if (e.key === 'Escape') exitRun();
 });
+
+/* ============ ROUTINES (own storage key, so workouts and history are untouched) ============ */
+const RKEY = 'interval-timer:routines:v1';
+const rid = () => Math.random().toString(36).slice(2, 10);
+const rstep = (name, min, note) => ({ id:rid(), name, secs:Math.round(min * 60), note:note || '' });
+function rseed(){ return [
+  { id:rid(), title:'Morning routine', start:'05:50', steps:[
+    rstep('Make bed, drink, push-ups', 10, 'Make bed, nourishment drink, 100 push-ups'),
+    rstep('Bathroom care', 10, 'Ice on face, wash face, style hair, get dressed'),
+    rstep('Bible time', 10), rstep('Meditation', 10), rstep('Mobility', 20) ] },
+  { id:rid(), title:'Evening routine', start:'', steps:[
+    rstep('Shower and get dressed', 15), rstep('PPM', 20), rstep('Get bag together', 10) ] },
+  { id:rid(), title:'Pre-practice prep', start:'', steps:[] } ]; }
+let rstore = { routines:null, sel:null, sound:true };
+try { const raw = localStorage.getItem(RKEY); if (raw) rstore = Object.assign(rstore, JSON.parse(raw)); } catch(e){}
+if (!Array.isArray(rstore.routines)) rstore.routines = rseed();
+if (!rstore.routines.some(r => r.id === rstore.sel)) rstore.sel = rstore.routines.length ? rstore.routines[0].id : null;
+function rsave(){ try { localStorage.setItem(RKEY, JSON.stringify(rstore)); } catch(e){} }
+const curR = () => rstore.routines.find(r => r.id === rstore.sel);
+const rtotal = r => r.steps.reduce((a, s) => a + s.secs, 0);
+const fmtMin = s => s % 60 ? fmt(s) : (s / 60) + ' min';
+function parseMin(v){
+  v = String(v).trim().replace(/\s*(minutes?|mins?|m)$/i, ''); if (!v) return null;
+  if (v.includes(':')) { const [m, s] = v.split(':'); return (parseInt(m) || 0) * 60 + (parseInt(s) || 0); }
+  const n = parseFloat(v); return isNaN(n) ? null : Math.round(n * 60);
+}
+const clockOf = d => d.toLocaleTimeString([], { hour:'numeric', minute:'2-digit' });
+function clockAdd(hhmm, secs){ if (!hhmm) return ''; const [h, m] = hhmm.split(':').map(Number); return clockOf(new Date(2000, 0, 1, h, m, secs)); }
+
+function renderPicks(){
+  const box = $('rtPicks'); box.innerHTML = '';
+  rstore.routines.forEach(r => {
+    const b = document.createElement('button'); b.className = 'rpick' + (r.id === rstore.sel ? ' on' : '');
+    b.textContent = r.title.trim() || 'Untitled';
+    b.onclick = () => { rstore.sel = r.id; rsave(); renderRoutines(); };
+    box.append(b);
+  });
+  const add = document.createElement('button'); add.className = 'rpick add'; add.textContent = '+ New'; add.onclick = newRoutine;
+  box.append(add);
+}
+function newRoutine(){
+  const r = { id:rid(), title:'', start:'', steps:[rstep('', 5)] };
+  rstore.routines.push(r); rstore.sel = r.id; rsave(); renderRoutines();
+  $('rtTitle').focus();
+}
+function renderRHead(){
+  const r = curR(); if (!r) return;
+  const t = $('rtTitle'); if (document.activeElement !== t) { t.value = r.title; grow(t); }
+  const tot = rtotal(r);
+  $('rtTotal').textContent = fmt(tot);
+  const chips = $('rtChips'); chips.innerHTML = '';
+  chips.append(chip('<b>' + r.steps.length + '</b> ' + (r.steps.length === 1 ? 'step' : 'steps'), 'em'));
+  if (r.start){ chips.append(chip('Starts <b>' + clockAdd(r.start, 0) + '</b>')); chips.append(chip('Done by <b>' + clockAdd(r.start, tot) + '</b>', 'em')); }
+  const tl = $('rtTimeline'); tl.innerHTML = '';
+  r.steps.forEach(s => { const i = document.createElement('i'); i.style.flexGrow = s.secs; tl.append(i); });
+  if (document.activeElement !== $('rtStart')) $('rtStart').value = r.start || '';
+  $('rtStartHint').textContent = r.start ? 'Done by ' + clockAdd(r.start, tot) : 'Optional. Shows your done-by time';
+  $('rtCount').textContent = r.steps.length;
+  $('rtBarTitle').textContent = r.title.trim() || 'Untitled routine';
+  $('rtBarSub').textContent = fmt(tot) + ' · ' + plural(r.steps.length, 'step') + (r.start ? ' · done by ' + clockAdd(r.start, tot) : '');
+  const on = $('rtPicks').querySelector('.rpick.on'); if (on) on.textContent = r.title.trim() || 'Untitled';
+}
+function renderSteps(){
+  const r = curR(), list = $('rtList'); list.innerHTML = ''; if (!r) return;
+  const redo = () => { rsave(); renderSteps(); renderRHead(); };
+  r.steps.forEach((s, i) => {
+    const row = document.createElement('div'); row.className = 'strow';
+    const num = document.createElement('span'); num.className = 'num'; num.textContent = i + 1;
+    const nm = document.createElement('textarea'); nm.className = 'nm'; nm.rows = 1; nm.placeholder = 'Step ' + (i + 1); nm.value = s.name;
+    nm.setAttribute('aria-label', 'Name of step ' + (i + 1));
+    nm.addEventListener('input', () => { s.name = nm.value.replace(/\n/g, ' '); grow(nm); rsave(); });
+    nm.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); nm.blur(); } });
+    const mn = document.createElement('input'); mn.className = 'mins'; mn.value = fmtMin(s.secs); mn.inputMode = 'decimal';
+    mn.setAttribute('aria-label', 'Minutes for step ' + (i + 1));
+    mn.addEventListener('focus', () => { mn.value = s.secs % 60 ? fmt(s.secs) : String(s.secs / 60); mn.select(); });
+    mn.addEventListener('change', () => { const v = parseMin(mn.value); if (v && v > 0) s.secs = Math.min(10800, Math.max(5, v)); redo(); });
+    mn.addEventListener('blur', () => { mn.value = fmtMin(s.secs); });
+    const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', 'Remove step ' + (i + 1));
+    x.onclick = () => { r.steps.splice(i, 1); redo(); };
+    const note = document.createElement('textarea'); note.className = 'notes'; note.rows = 1; note.placeholder = 'Add a note'; note.value = s.note;
+    note.setAttribute('aria-label', 'Note for step ' + (i + 1));
+    note.addEventListener('input', () => { s.note = note.value.replace(/\n/g, ' '); grow(note); rsave(); });
+    note.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); note.blur(); } });
+    const mv = document.createElement('div'); mv.className = 'mv';
+    [['up', -1, 'M6 15l6-6 6 6'], ['down', 1, 'M6 9l6 6 6-6']].forEach(([w, d, p]) => {
+      const b = document.createElement('button'); b.className = 'mvb'; b.setAttribute('aria-label', 'Move step ' + (i + 1) + ' ' + w);
+      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="' + p + '"/></svg>';
+      const j = i + d; b.disabled = j < 0 || j >= r.steps.length;
+      b.onclick = () => { [r.steps[i], r.steps[j]] = [r.steps[j], r.steps[i]]; redo(); };
+      mv.append(b);
+    });
+    row.append(num, nm, mn, x, note, mv); list.append(row);
+  });
+  const add = document.createElement('button'); add.className = 'addrow em'; add.textContent = '+ Add step';
+  add.onclick = () => {
+    r.steps.push(rstep('', 5)); redo();
+    const rows = $('rtList').querySelectorAll('.strow .nm'), last = rows[rows.length - 1];
+    if (last) { last.scrollIntoView({ block:'center', behavior:'smooth' }); last.focus({ preventScroll:true }); }
+  };
+  list.append(add);
+  requestAnimationFrame(() => list.querySelectorAll('textarea').forEach(grow));
+}
+function renderRoutines(){
+  renderPicks();
+  const r = curR();
+  $('rtBody').hidden = !r; $('rtEmpty').hidden = !!r; $('rbar').hidden = !r;
+  if (!r) return;
+  renderRHead(); renderSteps();
+  requestAnimationFrame(() => document.querySelectorAll('#v-routines textarea').forEach(grow));
+}
+$('rtTitle').addEventListener('input', e => { const r = curR(); if (!r) return; r.title = e.target.value.replace(/\n/g, ' '); grow(e.target); rsave(); renderRHead(); });
+$('rtTitle').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
+$('rtTitle').addEventListener('blur', e => { const r = curR(); if (!r) return; r.title = e.target.value.trim(); rsave(); renderRHead(); });
+$('rtStart').addEventListener('change', e => { const r = curR(); if (!r) return; r.start = e.target.value; rsave(); renderRHead(); });
+$('rtDel').onclick = () => {
+  const r = curR(); if (!r) return;
+  rstore.routines = rstore.routines.filter(o => o.id !== r.id);
+  rstore.sel = rstore.routines.length ? rstore.routines[0].id : null;
+  rsave(); renderRoutines(); toast('Deleted ' + (r.title.trim() || 'routine'));
+};
+$('rtNewEmpty').onclick = newRoutine;
+
+/* ---- routine sound: Web Audio chime, unlocked by the Start tap (iPhone needs that) ---- */
+let actx = null;
+function unlockAudio(){
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const o = actx.createOscillator(), g = actx.createGain(); g.gain.value = 0; o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.02);
+  } catch(e){}
+}
+function chime(final){
+  if (!rstore.sound || !actx) return;
+  try {
+    if (actx.state === 'suspended') actx.resume();
+    const t0 = actx.currentTime + 0.02, notes = final ? [659, 784, 988, 1319] : [880, 1319, 880, 1319];
+    notes.forEach((f, i) => {
+      const o = actx.createOscillator(), g = actx.createGain(), t = t0 + i * 0.2;
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.6, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.6);
+    });
+  } catch(e){}
+}
+
+/* ---- routine run: one fixed schedule from the Start tap; no skipping, auto-advance ---- */
+const PAUSE_I = '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>', PLAY_I = '<path d="M7 4.5v15l12.5-7.5z"/>';
+const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>';
+const SND_ON = SPK + '<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>', SND_OFF = SPK + '<path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
+$('qProg').style.strokeDasharray = C;
+let q = null, qwake = null, qArm = null;
+async function qWake(){ try { if ('wakeLock' in navigator) qwake = await navigator.wakeLock.request('screen'); } catch(e){} }
+const qElapsed = () => ((q.pausedAt || Date.now()) - q.startAt - q.pausedMs) / 1000;
+function qSoundIcon(){ const b = $('qSound'); b.innerHTML = rstore.sound ? SND_ON : SND_OFF; b.setAttribute('aria-label', rstore.sound ? 'Mute sound' : 'Turn sound on'); }
+function qStart(){
+  const r = curR(); if (!r || !r.steps.length) return toast('Add a step first');
+  unlockAudio();
+  q = { r:clone(r), total:rtotal(r), startAt:Date.now(), pausedAt:0, pausedMs:0, idx:-1, done:false, t:null };
+  const bar = $('qBar'); bar.innerHTML = '';
+  q.r.steps.forEach(s => { const i = document.createElement('i'); i.style.flexGrow = s.secs; bar.append(i); });
+  const run = $('qrun'); run.dataset.phase = 'step'; run.classList.remove('final', 'paused'); run.classList.add('on'); run.scrollTop = 0;
+  document.body.style.overflow = 'hidden';
+  qSoundIcon(); qSetPaused(false); qWake();
+  q.t = setInterval(() => qTick(), 200); qTick();
+}
+function qMark(){ Array.from($('qBar').children).forEach((el, i) => { el.classList.toggle('past', i < q.idx); el.classList.toggle('now', i === q.idx); }); }
+function qTick(force){
+  if (!q || q.done || (q.pausedAt && !force)) return;
+  const el = qElapsed(), st = q.r.steps;
+  if (el >= q.total) return qFinish();
+  let acc = 0, i = 0;
+  while (i < st.length - 1 && acc + st[i].secs <= el) { acc += st[i].secs; i++; }
+  if (i !== q.idx){ if (q.idx >= 0) chime(false); q.idx = i; qMark(); }
+  qPaint(el - acc, el);
+}
+function qPaint(into, el){
+  const st = q.r.steps, s = st[q.idx], left = Math.max(0, s.secs - into), secs = Math.ceil(left), rem = Math.max(0, q.total - el);
+  $('qPhase').textContent = q.pausedAt ? 'Paused' : 'Now';
+  $('qName').textContent = s.name.trim() || ('Step ' + (q.idx + 1));
+  $('qNotes').textContent = s.note.trim();
+  const c = $('qClock'); c.textContent = fmt(secs); c.classList.toggle('long', secs >= 600);
+  $('qSub').textContent = 'of ' + fmt(s.secs);
+  $('qTotal').textContent = fmt(Math.ceil(rem));
+  $('qLeftLbl').textContent = 'Left · done at ' + clockOf(new Date(Date.now() + rem * 1000));
+  $('qPosTop').textContent = 'Step'; $('qPos').textContent = (q.idx + 1) + ' of ' + st.length;
+  const nx = st[q.idx + 1];
+  $('qNextName').textContent = nx ? (nx.name.trim() || ('Step ' + (q.idx + 2))) : 'Last step. Then you are done.';
+  $('qNextChip').textContent = nx ? fmt(nx.secs) : 'Finish';
+  $('qProg').style.strokeDashoffset = C * (1 - left / s.secs);
+  $('qrun').classList.toggle('final', !q.pausedAt && left > 0 && left <= 5);
+}
+function qSetPaused(p){
+  if (!q) return;
+  if (p && !q.pausedAt) q.pausedAt = Date.now();
+  if (!p && q.pausedAt){ q.pausedMs += Date.now() - q.pausedAt; q.pausedAt = 0; }
+  $('qrun').classList.toggle('paused', p); if (p) $('qrun').classList.remove('final');
+  $('qPlay').setAttribute('aria-label', p ? 'Resume' : 'Pause');
+  $('qPlayIcon').innerHTML = p ? PLAY_I : PAUSE_I;
+}
+function qFinish(){
+  clearInterval(q.t); q.done = true; chime(true);
+  const run = $('qrun'); run.dataset.phase = 'done'; run.classList.remove('final', 'paused');
+  $('qProg').style.strokeDashoffset = 0;
+  $('qPhase').textContent = 'Done'; $('qName').textContent = (q.r.title.trim() || 'Routine') + ' done';
+  $('qNotes').textContent = 'Finished at ' + clockOf(new Date()) + '.';
+  $('qClock').textContent = fmt(q.total); $('qClock').classList.toggle('long', q.total >= 600);
+  $('qSub').textContent = 'total'; $('qTotal').textContent = '0:00'; $('qLeftLbl').textContent = 'Routine left';
+  $('qPosTop').textContent = ''; $('qPos').textContent = 'Complete';
+  try { qwake && qwake.release(); } catch(e){}
+}
+function qExit(){
+  if (q) clearInterval(q.t); q = null; qDisarm();
+  try { qwake && qwake.release(); } catch(e){}
+  $('qrun').classList.remove('on', 'final', 'paused'); document.body.style.overflow = '';
+}
+const Q_END = $('qEnd').innerHTML;
+function qDisarm(){ clearTimeout(qArm); qArm = null; $('qEnd').classList.remove('armed'); $('qEnd').innerHTML = Q_END; }
+$('qEnd').onclick = () => { if (qArm) return qExit(); $('qEnd').classList.add('armed'); $('qEnd').textContent = 'End?'; qArm = setTimeout(qDisarm, 3000); };
+$('qPlay').onclick = () => { if (!q || q.done) return; qSetPaused(!q.pausedAt); qTick(true); };
+$('qSound').onclick = () => { rstore.sound = !rstore.sound; rsave(); qSoundIcon(); if (rstore.sound) { unlockAudio(); chime(false); } toast(rstore.sound ? 'Sound on' : 'Sound off'); };
+$('qDone').onclick = qExit;
+$('rtStartBtn').onclick = qStart;
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && q && !q.done){ qWake(); qTick(); } });
+document.addEventListener('keydown', e => {
+  if (!$('qrun').classList.contains('on')) return;
+  if (e.code === 'Space'){ e.preventDefault(); $('qPlay').click(); }
+  else if (e.key === 'Escape') qExit();
+});
+renderRoutines();
 
 /* ============ BOOT ============ */
 renderFields(); renderExercises(); renderTemplates(); renderPresets(); renderLog(); update(); setView(view);
